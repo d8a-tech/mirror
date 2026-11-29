@@ -59,6 +59,8 @@ images:
   - docker.io/dpage/pgadmin4:9.8@sha256:d115bcd737940a6cfb61a54439d50de8b850e0782e2363102c9fa761f4022f49
   - docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
   - docker.io/slingdata/sling:v1.5.21-amd64@sha256:e291d517b5d4acce8ae491fb72556b62bc18384fbc555bef5cb89c03b319041c
+  # oauth2-proxy in front of the admin UI
+  - quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
 
 # Helm charts, pushed unchanged (bundled subcharts included) to oci://ghcr.io/<owner>/mirror/charts/<name>:<version>
 charts:
