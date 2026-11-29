@@ -9,15 +9,66 @@ docker:
       - "3.9"
 
 files:
-  - source: https://download.db-ip.com/free/dbip-city-lite-2026-09.mmdb.gz
+  - source: https://download.db-ip.com/free/dbip-city-lite-2026-11.mmdb.gz
     transforms: 
      - type: "gunzip"
     destination: ghcr.io/{{GITHUB_REPOSITORY_OWNER}}/dbip-city-lite
     tags:
-      - "2026-09"
+      - "2026-11"
       - "latest"
     mime: application/vnd.dbip.database
 
+
+# Third-party images used by d8a-tech/gaben infrastructure (Pulumi on cloud-eu and k3d).
+# Copied with all platforms and digests preserved to
+#   ghcr.io/<owner>/mirror/<registry>/<repository>:<tag>
+# Digests are the ones running on cloud-eu on 2026-11-29 (or resolved that day for hooks/Jobs).
+# An existing destination is never overwritten; a digest mismatch fails the run.
+images:
+  # APISIX chart
+  - docker.io/apache/apisix:3.21.0-ubuntu@sha256:398ded33cde36b60ca7f5dd58e8d8132b41afffaf7ac4bb72db8491fc316fe55
+  - docker.io/apache/apisix-ingress-controller:2.2.0@sha256:5c5efa4c7f2aa60e21d20fefc0388ad52faaefb71b840ee1e11ece303cd8ed86
+  - ghcr.io/api7/adc:0.27.1@sha256:f65f53dd966827ff485471d00b9ce8ca146f7aba187519817b7453e476a274b8
+  - docker.io/bitnamilegacy/etcd:latest@sha256:99b408c1527228ce83d47fd664c25402817151587f84caa81287613b3c0206fc
+  - docker.io/library/busybox:1.28@sha256:141c253bc4c3fd0a201d32dc1f493bcf3fff003b6df416dea4f41046e0f37d47
+  # cert-manager chart (acmesolver: HTTP-01 solver pods, startupapicheck: post-install Job)
+  - quay.io/jetstack/cert-manager-controller:v1.18.2@sha256:81316365dc0b713eddddfbf9b8907b2939676e6c0e12beec0f9625f202a36d16
+  - quay.io/jetstack/cert-manager-cainjector:v1.18.2@sha256:af59e01ad9756a1034fbf948330e75702e5d79b3577f323f6a9947707ba262fc
+  - quay.io/jetstack/cert-manager-webhook:v1.18.2@sha256:9431f0d8b5103b06cc6138564f471ac02c6b2638c2fa399d81e28a01d817ae73
+  - quay.io/jetstack/cert-manager-acmesolver:v1.18.2@sha256:1c81a771e3e3a210466aa25f5fc05ce5c286e0eb90d96563cc0275aaa50788c2
+  - quay.io/jetstack/cert-manager-startupapicheck:v1.18.2@sha256:1075e097415167caa584b203292dfb57e46866df0adb76fe769ef5cb0297ccc4
+  # ClickHouse operator chart (kubectl: CRD hook Job) and Keeper
+  - docker.io/altinity/clickhouse-operator:0.26.2@sha256:422285a6764092560c945e9dd642128cae1db558343bca2d1f5dc132a347a4c9
+  - docker.io/altinity/metrics-exporter:0.26.2@sha256:0eb6d0f2784eaee627127462fd96afdf4734129f848761882d999628fe50749d
+  - docker.io/clickhouse/clickhouse-keeper:24.8.5.115@sha256:94383a91e62abe87eb4d586899f316025909f431815aa03fe7b70a940c8d72af
+  # Grafana k8s-monitoring chart (alloy-operator and the Alloy instances it creates)
+  - ghcr.io/grafana/alloy-operator:1.2.0@sha256:3a3a6e3074e8e0ce68f578a65ad254d0e65450a6abc2009bb851dbdf38d976fc
+  - docker.io/grafana/alloy:v1.10.0@sha256:1bc130e909116a4bf950eb5187a346007d3b796f96832b529acb14a64e41230f
+  - quay.io/prometheus-operator/prometheus-config-reloader:v0.81.0@sha256:959d47672fbff2776a04ec62b8afcec89e8c036af84dc5fade50019dab212746
+  # kube-prometheus-stack chart (config-reloader v0.87.1: operator default for generated pods)
+  - quay.io/prometheus-operator/prometheus-operator:v0.87.1@sha256:6dbbbbeca6d7b94aa30723bfaa55262e41b9f8c15304c484611c696503840aac
+  - quay.io/prometheus-operator/prometheus-config-reloader:v0.87.1@sha256:257ce3543e8f45c059dab488bcf897d8cc598cabd78afba12f41d6dbe36e22d2
+  - registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.17.0@sha256:2bbc915567334b13632bf62c0a97084aff72a36e13c4dabd5f2f11c898c5bacd
+  - quay.io/prometheus/node-exporter:v1.10.2@sha256:337ff1d356b68d39cef853e8c6345de11ce7556bb34cda8bd205bcf2ed30b565
+  # gaben Helm chart (PgBouncer, receiver LB poller/nginx, schema bootstrap Job)
+  - docker.io/edoburu/pgbouncer:v1.25.2-p0@sha256:7d7a27d9e90985cab5cf42256f5c13a3120baa4b055b69df37beb272b89b2340
+  - docker.io/bitnami/kubectl:latest@sha256:a34afebf8bf3b99cac63c1ff5d449b0cc66ce636c7451b95a00e91d3bab1330d
+  - docker.io/library/nginx:1.31.9-alpine@sha256:fb4658584bd9a916ffb6f6e365f97c25cfdb2923801f551ea08356e695f14ff7
+  - docker.io/library/postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+  # pgAdmin and DWH Sling CronJobs
+  - docker.io/dpage/pgadmin4:9.8@sha256:d115bcd737940a6cfb61a54439d50de8b850e0782e2363102c9fa761f4022f49
+  - docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+  - docker.io/slingdata/sling:v1.5.21-amd64@sha256:e291d517b5d4acce8ae491fb72556b62bc18384fbc555bef5cb89c03b319041c
+
+# Helm charts, pushed unchanged (bundled subcharts included) to oci://ghcr.io/<owner>/mirror/charts/<name>:<version>
+charts:
+  - {repo: "https://charts.apiseven.com", name: apisix, version: "3.1.0"}
+  - {repo: "https://charts.jetstack.io", name: cert-manager, version: "v1.18.2"}
+  - {repo: "https://helm.altinity.com", name: altinity-clickhouse-operator, version: "0.26.2"}
+  - {repo: "https://grafana.github.io/helm-charts", name: k8s-monitoring, version: "3.2.0"}
+  - {repo: "https://prometheus-community.github.io/helm-charts", name: kube-prometheus-stack, version: "80.11.0"}
+  - {repo: "oci://registry-1.docker.io/bitnamicharts", name: postgresql, version: "16.7.4"}
+  - {repo: "oci://registry-1.docker.io/bitnamicharts", name: minio, version: "14.8.3"}
 
 # Global settings
 settings:

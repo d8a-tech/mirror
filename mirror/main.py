@@ -12,6 +12,8 @@ import requests
 from typing import Dict, List, Any, Callable, Optional
 from pathlib import Path
 
+from mirror.artifacts import helm_login, mirror_chart, mirror_pinned_image
+
 
 def load_config(config_file: str) -> Dict[str, Any]:
     """Load and parse the YAML configuration file."""
@@ -25,6 +27,7 @@ def check_tool_availability(tool: str) -> bool:
     version_flags = {
         "skopeo": ["--version"],
         "oras": ["version"],
+        "helm": ["version"],
     }
     
     flags = version_flags.get(tool, ["--version"])
@@ -318,6 +321,10 @@ def main():
         required_tools.append("skopeo")
     if config.get("files"):
         required_tools.append("oras")
+    if config.get("images") and "skopeo" not in required_tools:
+        required_tools.append("skopeo")
+    if config.get("charts"):
+        required_tools.append("helm")
     
     # Verify required tools are available
     print("Checking required tools...")
@@ -421,6 +428,25 @@ def main():
             
             print()
     
+    # Pinned images and charts under one prefix (see mirror/artifacts.py)
+    prefix = config.get("settings", {}).get("prefix", "ghcr.io/{{GITHUB_REPOSITORY_OWNER}}/mirror")
+    prefix = prefix.replace("{{GITHUB_REPOSITORY_OWNER}}", registry_owner)
+    creds = f"{registry_username}:{registry_password}"
+    for ref in config.get("images", []):
+        try:
+            mirror_pinned_image(ref, prefix, creds)
+        except Exception as e:
+            print(f"::error::{e}")
+            failed_mirrors += 1
+    if config.get("charts"):
+        helm_login(registry_username, registry_password)
+    for chart in config.get("charts", []):
+        try:
+            mirror_chart(chart, prefix)
+        except Exception as e:
+            print(f"::error::{e}")
+            failed_mirrors += 1
+
     if failed_mirrors > 0:
         print(f"Failed mirrors: {failed_mirrors}")
         sys.exit(1)
